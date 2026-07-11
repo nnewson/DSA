@@ -1,7 +1,6 @@
-from math import log, ceil
+from math import ceil, log
 
 import pytest
-
 from bloom_filter import BloomFilter
 from bloom_filter.bloom_filter import BIT_ALIGNMENT
 
@@ -189,9 +188,9 @@ class TestFalsePositiveRate:
         false_positives = sum(1 for i in range(trials) if bf.contains(f"nonmember-{i}"))
         observed_fp = false_positives / trials
 
-        assert (
-            observed_fp < target_fp * 2
-        ), f"Observed FP rate {observed_fp:.4f} exceeds 2x target {target_fp}"
+        assert observed_fp < target_fp * 2, (
+            f"Observed FP rate {observed_fp:.4f} exceeds 2x target {target_fp}"
+        )
 
     def test_no_false_negatives(self):
         bf = BloomFilter(5000, 0.01)

@@ -1,9 +1,11 @@
 #ifndef BLOOM_FILTER_HPP
 #define BLOOM_FILTER_HPP
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -52,7 +54,7 @@ public:
      */
     void set(std::size_t i)
     {
-        words[i >> BIT_ALIGNMENT_SHIFT] |= (1ULL << (i & BIT_ALIGNMENT_MASK));
+        words.at(i >> BIT_ALIGNMENT_SHIFT) |= (1ULL << (i & BIT_ALIGNMENT_MASK));
     }
 
     /**
@@ -61,7 +63,7 @@ public:
      */
     void clear(std::size_t i)
     {
-        words[i >> BIT_ALIGNMENT_SHIFT] &= ~(1ULL << (i & BIT_ALIGNMENT_MASK));
+        words.at(i >> BIT_ALIGNMENT_SHIFT) &= ~(1ULL << (i & BIT_ALIGNMENT_MASK));
     }
 
     /**
@@ -69,15 +71,17 @@ public:
      * @param i The zero-based bit index.
      * @return true if the bit is set, false otherwise.
      */
+    [[nodiscard]]
     bool test(std::size_t i) const
     {
-        return words[i >> BIT_ALIGNMENT_SHIFT] & (1ULL << (i & BIT_ALIGNMENT_MASK));
+        return words.at(i >> BIT_ALIGNMENT_SHIFT) & (1ULL << (i & BIT_ALIGNMENT_MASK));
     }
 
     /**
      * @brief Returns the total number of bits in the array.
      * @return The capacity in bits (always a multiple of 64).
      */
+    [[nodiscard]]
     std::size_t size() const
     {
         return words.size() * BIT_ALIGNMENT;
@@ -96,8 +100,8 @@ private:
  */
 struct HashResult
 {
-    std::size_t hash1; ///< Primary hash (XXH64)
-    std::size_t hash2; ///< Secondary hash (MurmurHash3)
+    std::size_t hash1{}; ///< Primary hash (XXH64)
+    std::size_t hash2{}; ///< Secondary hash (MurmurHash3)
 };
 
 class BloomFilter
@@ -264,11 +268,11 @@ public:
     {
         uint64_t hash1 = XXH64(element.data(), element.size(), 0);
 
-        uint32_t mmh3Hash[4];
-        MurmurHash3_x64_128(element.data(), element.size(), 0, mmh3Hash);
-        uint64_t hash2 = (static_cast<uint64_t>(mmh3Hash[0]) << 32) | mmh3Hash[1];
+        std::array<std::uint32_t, 4> mmh3Hash{};
+        MurmurHash3_x64_128(element.data(), element.size(), 0, mmh3Hash.data());
+        uint64_t hash2 = (static_cast<uint64_t>(mmh3Hash.at(0)) << 32) | mmh3Hash.at(1);
 
-        return {hash1, hash2};
+        return {.hash1 = hash1, .hash2 = hash2};
     }
 
     /**
@@ -308,7 +312,7 @@ public:
         }
 
         double m = -((static_cast<double>(maxElements) * std::log(falsePositiveRate)) /
-                     (std::pow(std::log(2.0), 2.0)));
+                     (std::pow(std::numbers::ln2, 2.0)));
         return static_cast<std::size_t>(std::ceil(m));
     }
 
@@ -330,7 +334,7 @@ public:
     [[nodiscard]]
     static std::size_t calculateHashCount(std::size_t maxElements, std::size_t bitArraySize)
     {
-        double k = (static_cast<double>(bitArraySize) / maxElements) * std::log(2.0);
+        double k = (static_cast<double>(bitArraySize) / maxElements) * std::numbers::ln2;
         return static_cast<std::size_t>(std::ceil(k));
     }
 
@@ -356,7 +360,8 @@ private:
         HashResult hashes = calculateHashes(element);
         for (std::size_t i = 0; i < this->hashCount; ++i)
         {
-            std::size_t position = (hashes.hash1 + (i + 1) * hashes.hash2) % this->bitArray.size();
+            std::size_t position =
+                (hashes.hash1 + ((i + 1) * hashes.hash2)) % this->bitArray.size();
             if (!fn(position))
             {
                 return false;

@@ -1,7 +1,6 @@
 from red_black_tree import RedBlackTree
 from red_black_tree.red_black_tree import Colour, _Node
 
-
 # ──────────────────────────────────────────────
 #  Helpers for Red-Black Tree invariant checking
 # ──────────────────────────────────────────────
@@ -29,8 +28,7 @@ def compute_black_height(tree, node):
     left_bh = compute_black_height(tree, node.left)
     right_bh = compute_black_height(tree, node.right)
     assert left_bh == right_bh, (
-        f"Black-height mismatch at key={node.key}: "
-        f"left={left_bh}, right={right_bh}"
+        f"Black-height mismatch at key={node.key}: left={left_bh}, right={right_bh}"
     )
     return left_bh + (1 if node.colour == Colour.BLACK else 0)
 
@@ -44,13 +42,11 @@ def assert_no_red_red(tree, node=None):
     if node.colour == Colour.RED:
         if node.left is not tree._nil and node.left is not None:
             assert node.left.colour == Colour.BLACK, (
-                f"Red-red violation: node {node.key} (red) "
-                f"has red left child {node.left.key}"
+                f"Red-red violation: node {node.key} (red) has red left child {node.left.key}"
             )
         if node.right is not tree._nil and node.right is not None:
             assert node.right.colour == Colour.BLACK, (
-                f"Red-red violation: node {node.key} (red) "
-                f"has red right child {node.right.key}"
+                f"Red-red violation: node {node.key} (red) has red right child {node.right.key}"
             )
     assert_no_red_red(tree, node.left)
     assert_no_red_red(tree, node.right)
@@ -64,12 +60,8 @@ def assert_parent_pointers(tree, node=None, expected_parent=None):
     if node is tree._nil:
         return
 
-    expected_label = (
-        expected_parent.key if expected_parent is not tree._nil else "NIL"
-    )
-    actual_label = (
-        node.parent.key if node.parent is not tree._nil else repr(node.parent)
-    )
+    expected_label = expected_parent.key if expected_parent is not tree._nil else "NIL"
+    actual_label = node.parent.key if node.parent is not tree._nil else repr(node.parent)
     assert node.parent is expected_parent, (
         f"Node {node.key}: parent should be {expected_label} but is {actual_label}"
     )
@@ -1266,9 +1258,7 @@ class TestRootColour:
         tree = RedBlackTree()
         for k in range(1, 20):
             tree.insert(k, k)
-            assert tree.root.colour == Colour.BLACK, (
-                f"Root not black after inserting {k}"
-            )
+            assert tree.root.colour == Colour.BLACK, f"Root not black after inserting {k}"
 
     def test_root_black_after_deletes(self):
         tree = RedBlackTree()
@@ -1427,7 +1417,7 @@ class TestEdgeCases:
         tree = RedBlackTree()
         tree.insert(42, "v1")
         for i in range(100):
-            tree.insert(42, f"v{i+2}")
+            tree.insert(42, f"v{i + 2}")
         assert len(tree) == 1
         assert tree.find(42) == "v101"
 
@@ -1459,5 +1449,6 @@ class TestEdgeCases:
 
         h = height(tree.root)
         import math
+
         max_allowed = 2 * math.log2(1001) + 1  # ~21
         assert h <= max_allowed, f"Height {h} exceeds expected max {max_allowed}"

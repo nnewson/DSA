@@ -8,6 +8,8 @@
 #include <gtest/gtest.h>
 #include <red_black_tree/red_black_tree.hpp>
 
+// NOLINTBEGIN
+
 using red_black_tree::Colour;
 using red_black_tree::RedBlackTree;
 
@@ -1778,3 +1780,5 @@ TEST(MoveSemantics, MoveAssign)
     EXPECT_EQ(other.find(5)->get(), "5");
     assert_rb_properties(other);
 }
+
+// NOLINTEND
