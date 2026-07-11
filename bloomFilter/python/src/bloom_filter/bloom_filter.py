@@ -24,9 +24,7 @@ class BloomFilter:
         # Calculate the size of the bit array needed to achieve the desired false
         # positive rate for the given number of elements, and pad it to the nearest
         # multiple of BIT_ALIGNMENT for better performance.
-        self._bit_array_size: int = self.calculate_bit_size(
-            max_elements, false_positive_rate
-        )
+        self._bit_array_size: int = self.calculate_bit_size(max_elements, false_positive_rate)
         self._bit_array_size += (
             BIT_ALIGNMENT - (self._bit_array_size % BIT_ALIGNMENT)
         ) % BIT_ALIGNMENT
@@ -35,9 +33,7 @@ class BloomFilter:
 
         # Calculate the number of hash functions needed to achieve the desired false
         # positive rate for the given number of elements.
-        self._hash_count: int = self.calculate_hash_count(
-            self._max_elements, self._bit_array_size
-        )
+        self._hash_count: int = self.calculate_hash_count(self._max_elements, self._bit_array_size)
 
     def add(self, item: str) -> None:
         """Add an item to the Bloom filter.

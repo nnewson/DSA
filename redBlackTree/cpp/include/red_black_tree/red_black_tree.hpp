@@ -3,6 +3,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <iterator>
 #include <optional>
@@ -14,7 +15,7 @@
 namespace red_black_tree
 {
 
-enum class Colour
+enum class Colour : std::uint8_t
 {
     Red,
     Black
@@ -50,8 +51,7 @@ class RedBlackTree
 public:
     RedBlackTree()
         : nil_{make_nil()},
-          root_{nil_},
-          size_{0}
+          root_{nil_}
     {
     }
 
@@ -695,9 +695,8 @@ private:
             }
 
             // Uncle is black — determine if node is an inner child (zig-zag)
-            bool node_is_inner = parent_is_left
-                ? (node == node->parent->right)
-                : (node == node->parent->left);
+            bool node_is_inner =
+                parent_is_left ? (node == node->parent->right) : (node == node->parent->left);
 
             if (node_is_inner)
             {
@@ -757,8 +756,7 @@ private:
             Node* near_nephew = is_left ? sibling->left : sibling->right;
             Node* far_nephew = is_left ? sibling->right : sibling->left;
 
-            if (near_nephew->colour == Colour::Black &&
-                far_nephew->colour == Colour::Black)
+            if (near_nephew->colour == Colour::Black && far_nephew->colour == Colour::Black)
             {
                 // Case 2: both nephews black — pull black up to parent
                 sibling->colour = Colour::Red;
@@ -790,7 +788,7 @@ private:
 
     Node* nil_;
     Node* root_;
-    std::size_t size_;
+    std::size_t size_{0};
     [[no_unique_address]] Compare comp_;
 };
 

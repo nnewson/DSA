@@ -1,5 +1,6 @@
 #include <cmath>
 #include <cstddef>
+#include <numbers>
 #include <set>
 #include <span>
 #include <stdexcept>
@@ -9,6 +10,8 @@
 #include <gtest/gtest.h>
 
 #include "bloom_filter/bloom_filter.hpp"
+
+// NOLINTBEGIN
 
 using namespace bloom_filter;
 
@@ -111,8 +114,8 @@ TEST(CalculateBitSize, KnownFormula)
 {
     size_t n = 1000;
     double p = 0.01;
-    size_t expected = static_cast<size_t>(
-        std::ceil(-(static_cast<double>(n) * std::log(p)) / std::pow(std::log(2.0), 2.0)));
+    auto expected = static_cast<size_t>(
+        std::ceil(-(static_cast<double>(n) * std::log(p)) / std::pow(std::numbers::ln2, 2.0)));
     EXPECT_EQ(BloomFilter::calculateBitSize(n, p), expected);
 }
 
@@ -137,7 +140,8 @@ TEST(CalculateHashCount, KnownFormula)
 {
     size_t n = 1000;
     size_t m = 9586;
-    size_t expected = static_cast<size_t>(std::ceil((static_cast<double>(m) / n) * std::log(2.0)));
+    auto expected =
+        static_cast<size_t>(std::ceil((static_cast<double>(m) / n) * std::numbers::ln2));
     EXPECT_EQ(BloomFilter::calculateHashCount(n, m), expected);
 }
 
@@ -167,6 +171,7 @@ TEST(AddAndContains, MultipleItemsAllFound)
 {
     BloomFilter bf(1000, 0.01);
     std::vector<std::string> items;
+    items.reserve(100);
     for (int i = 0; i < 100; ++i)
     {
         items.push_back("item-" + std::to_string(i));
@@ -196,13 +201,13 @@ TEST(AddAndContains, AddingSameItemTwiceIsIdempotent)
     std::vector<bool> bitsAfterFirst(bf.getBitArraySize());
     for (size_t i = 0; i < bf.getBitArraySize(); ++i)
     {
-        bitsAfterFirst[i] = bf.getBitArray().test(i);
+        bitsAfterFirst.at(i) = bf.getBitArray().test(i);
     }
     addString(bf, "dup");
     // Verify the bits haven't changed
     for (size_t i = 0; i < bf.getBitArraySize(); ++i)
     {
-        EXPECT_EQ(bf.getBitArray().test(i), bitsAfterFirst[i]);
+        EXPECT_EQ(bf.getBitArray().test(i), bitsAfterFirst.at(i));
     }
 }
 
@@ -319,6 +324,7 @@ TEST(FalsePositiveRate, NoFalseNegatives)
 {
     BloomFilter bf(5000, 0.01);
     std::vector<std::string> items;
+    items.reserve(5000);
     for (int i = 0; i < 5000; ++i)
     {
         items.push_back("item-" + std::to_string(i));
@@ -343,7 +349,7 @@ TEST(CombinedHash, HashWithinBounds)
     HashResult hashes = hashesForString("test");
     for (size_t i = 1; i <= bf.getHashCount(); ++i)
     {
-        size_t h = (hashes.hash1 + i * hashes.hash2) % bf.getBitArraySize();
+        size_t h = (hashes.hash1 + (i * hashes.hash2)) % bf.getBitArraySize();
         EXPECT_LT(h, bf.getBitArraySize());
     }
 }
@@ -355,7 +361,7 @@ TEST(CombinedHash, DifferentIndicesProduceDifferentHashes)
     std::set<size_t> positions;
     for (size_t i = 1; i <= bf.getHashCount(); ++i)
     {
-        positions.insert((hashes.hash1 + i * hashes.hash2) % bf.getBitArraySize());
+        positions.insert((hashes.hash1 + (i * hashes.hash2)) % bf.getBitArraySize());
     }
     EXPECT_GT(positions.size(), 1u);
 }
@@ -398,3 +404,5 @@ TEST(InvalidConstructorArgs, FpRateNegative)
 {
     EXPECT_THROW(BloomFilter(100, -0.01), std::invalid_argument);
 }
+
+// NOLINTEND

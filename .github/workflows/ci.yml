@@ -1,0 +1,211 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python lint and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --all-packages --dev --frozen
+
+      - name: Lint
+        run: uv run ruff check bloomFilter/python redBlackTree/python
+
+      - name: Check formatting
+        run: uv run ruff format --check bloomFilter/python redBlackTree/python
+
+      - name: Test
+        run: uv run pytest
+
+  clang-format:
+    name: clang-format
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-format-22
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget lsb-release software-properties-common
+          wget -qO - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-22 main"
+          sudo apt-get update
+          sudo apt-get install -y clang-format-22
+
+      - name: Check formatting
+        run: |
+          find bloomFilter/cpp/include bloomFilter/cpp/tests redBlackTree/cpp/include redBlackTree/cpp/tests \
+            -type f \( -name '*.hpp' -o -name '*.cpp' -o -name '*.h' -o -name '*.cxx' \) \
+            -print0 | xargs -0 clang-format-22 --dry-run -Werror
+
+  clang-tidy:
+    name: clang-tidy (${{ matrix.project.name }})
+    runs-on: ubuntu-latest
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: bloomFilter
+            path: bloomFilter/cpp
+          - name: redBlackTree
+            path: redBlackTree/cpp
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-tidy-22 and system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget lsb-release software-properties-common ninja-build cmake
+          wget -qO - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
+          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-22 main"
+          sudo apt-get update
+          sudo apt-get install -y clang-tidy-22
+
+      - name: Check out vcpkg
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          path: vcpkg
+
+      - name: Bootstrap vcpkg
+        run: ./vcpkg/bootstrap-vcpkg.sh
+
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ matrix.project.path }}/build/vcpkg_installed
+            vcpkg/downloads
+            vcpkg/buildtrees
+            vcpkg/packages
+          key: ${{ runner.os }}-${{ matrix.project.name }}-vcpkg-${{ hashFiles('**/cpp/vcpkg.json', '**/cpp/vcpkg-configuration.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.project.name }}-vcpkg-
+            ${{ runner.os }}-vcpkg-
+
+      - name: Configure
+        working-directory: ${{ matrix.project.path }}
+        run: cmake --preset vcpkg
+
+      - name: Build
+        working-directory: ${{ matrix.project.path }}
+        run: cmake --build build
+
+      - name: clang-tidy
+        run: tools/run-clang-tidy.sh ${{ matrix.project.path }}
+
+  cpp:
+    name: C++ build and test (${{ matrix.project.name }})
+    runs-on: ubuntu-latest
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: bloomFilter
+            path: bloomFilter/cpp
+          - name: redBlackTree
+            path: redBlackTree/cpp
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake
+
+      - name: Check out vcpkg
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          path: vcpkg
+
+      - name: Bootstrap vcpkg
+        run: ./vcpkg/bootstrap-vcpkg.sh
+
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ matrix.project.path }}/build/vcpkg_installed
+            vcpkg/downloads
+            vcpkg/buildtrees
+            vcpkg/packages
+          key: ${{ runner.os }}-${{ matrix.project.name }}-vcpkg-${{ hashFiles('**/cpp/vcpkg.json', '**/cpp/vcpkg-configuration.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.project.name }}-vcpkg-
+            ${{ runner.os }}-vcpkg-
+
+      - name: Configure
+        working-directory: ${{ matrix.project.path }}
+        run: cmake --preset vcpkg
+
+      - name: Build
+        working-directory: ${{ matrix.project.path }}
+        run: cmake --build build
+
+      - name: Test
+        working-directory: ${{ matrix.project.path }}
+        run: ctest --test-dir build --output-on-failure
+
+  rust:
+    name: Rust lint and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bloomFilter/rust
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bloomFilter/rust
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy -- -D warnings
+
+      - name: Test
+        run: cargo test

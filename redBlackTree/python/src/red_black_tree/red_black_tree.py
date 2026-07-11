@@ -122,7 +122,7 @@ class RedBlackTree[K: SupportsLT, V]:
             parent_node.right = new_node
             new_node.parent = parent_node
 
-        # After inserting the new node, we need to fix any violations of the Red-Black Tree properties.
+        # Fix any violations of the Red-Black Tree properties after insertion.
         self._insert_fixup(new_node)
 
     def find(self, key: K) -> V | None:
@@ -378,9 +378,7 @@ class RedBlackTree[K: SupportsLT, V]:
 
             # Uncle is black — determine if node is an inner child (zig-zag)
             node_is_inner = (
-                (node == node.parent.right)
-                if parent_is_left
-                else (node == node.parent.left)
+                (node == node.parent.right) if parent_is_left else (node == node.parent.left)
             )
 
             if node_is_inner:
