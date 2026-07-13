@@ -1,39 +1,16 @@
 # RedBlackTree in Python
 
-Setup the virtual environment for python via:
+From the repository root, create the virtual environment and install all Python packages and
+development dependencies with `uv`:
 
 ```bash
-python3 -m venv venv
+uv sync --all-packages --dev
 ```
 
-Activate the venv:
+Run the red-black tree test suite from the repository root:
 
 ```bash
-source venv/bin/activate
-```
-
-Install the package in editable mode:
-
-```bash
-pip install -e .
-```
-
-Install the test dependencies:
-
-```bash
-pip install -e ".[test]"
-```
-
-Run the full test suite from the project directory via:
-
-```bash
-python -m pytest
-```
-
-Close off the venv:
-
-```bash
-deactivate
+uv run pytest redBlackTree/python/tests
 ```
 
 You can also build and test in a Docker container.
